@@ -1,0 +1,6 @@
+{
+  "name": "Serpente 3D Realista",
+  "description": "Jogo Snake 3D realista com Three.js, cobra articulada com escamas detalhadas, câmera superior ajustável e seis cenários naturais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

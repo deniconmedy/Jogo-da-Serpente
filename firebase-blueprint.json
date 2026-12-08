@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "UserProgressDoc": {
+      "title": "UserProgressDoc",
+      "description": "Progresso, preferências de personalização e configurações privadas do jogador autenticado.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "totalFoodsEaten": {
+          "type": "integer"
+        },
+        "highestLevel": {
+          "type": "integer"
+        },
+        "bestScore": {
+          "type": "integer"
+        },
+        "totalTimePlayedSec": {
+          "type": "integer"
+        },
+        "customization": {
+          "type": "object",
+          "description": "Personalização da serpente e ambiente selecionado."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Preferências de áudio, câmera, controles e qualidade gráfica."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "gamesPlayed",
+        "totalFoodsEaten",
+        "highestLevel",
+        "bestScore",
+        "totalTimePlayedSec",
+        "customization",
+        "settings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScoreEntry": {
+      "title": "ScoreEntry",
+      "description": "Registro de partida individual salvo na subcoleção privada do jogador.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "foodsEaten": {
+          "type": "integer"
+        },
+        "difficultyId": {
+          "type": "string",
+          "enum": ["facil", "normal", "dificil", "insano"]
+        },
+        "environmentId": {
+          "type": "string",
+          "enum": [
+            "floresta_tropical",
+            "jardim_natural",
+            "selva",
+            "deserto",
+            "floresta_noturna",
+            "pedras_e_grama"
+          ]
+        },
+        "speciesId": {
+          "type": "string",
+          "enum": [
+            "jiboia_esmeralda",
+            "vibora_dourada",
+            "coral_real",
+            "cobra_negra",
+            "piton_albina",
+            "cascavel_deserto"
+          ]
+        },
+        "durationSec": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "score",
+        "level",
+        "foodsEaten",
+        "difficultyId",
+        "environmentId",
+        "speciesId",
+        "durationSec",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Entrada pública do ranking global sem dados pessoais sensíveis.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "score": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "foodsEaten": {
+          "type": "integer"
+        },
+        "difficultyId": {
+          "type": "string",
+          "enum": ["facil", "normal", "dificil", "insano"]
+        },
+        "environmentId": {
+          "type": "string",
+          "enum": [
+            "floresta_tropical",
+            "jardim_natural",
+            "selva",
+            "deserto",
+            "floresta_noturna",
+            "pedras_e_grama"
+          ]
+        },
+        "speciesId": {
+          "type": "string",
+          "enum": [
+            "jiboia_esmeralda",
+            "vibora_dourada",
+            "coral_real",
+            "cobra_negra",
+            "piton_albina",
+            "cascavel_deserto"
+          ]
+        },
+        "durationSec": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "playerName",
+        "score",
+        "level",
+        "foodsEaten",
+        "difficultyId",
+        "environmentId",
+        "speciesId",
+        "durationSec",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProgressDoc"
+      },
+      "description": "Documento privado do usuário contendo progresso acumulado, personalização e configurações."
+    },
+    "/users/{userId}/scores/{scoreId}": {
+      "schema": {
+        "$ref": "#/entities/ScoreEntry"
+      },
+      "description": "Histórico privado de pontuações do jogador."
+    },
+    "/leaderboard/{scoreId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Ranking global de pontuações visível entre jogadores autenticados (sem e-mail ou PII)."
+    }
+  }
+}

@@ -1,0 +1,223 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Catch-all deny by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDifficulty(d) {
+      return d in ['facil', 'normal', 'dificil', 'insano'];
+    }
+
+    function isValidEnvironment(e) {
+      return e in [
+        'floresta_tropical',
+        'jardim_natural',
+        'selva',
+        'deserto',
+        'floresta_noturna',
+        'pedras_e_grama'
+      ];
+    }
+
+    function isValidSpecies(s) {
+      return s in [
+        'jiboia_esmeralda',
+        'vibora_dourada',
+        'coral_real',
+        'cobra_negra',
+        'piton_albina',
+        'cascavel_deserto'
+      ];
+    }
+
+    function isValidPattern(p) {
+      return p in ['diamante', 'aneis', 'manchas', 'hexagonal'];
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidCustomization(c) {
+      return c is map
+        && c.keys().hasAll(['speciesId', 'primaryColor', 'secondaryColor', 'pattern', 'environmentId', 'difficultyId'])
+        && c.keys().hasOnly(['speciesId', 'primaryColor', 'secondaryColor', 'pattern', 'environmentId', 'difficultyId'])
+        && isValidSpecies(c.speciesId)
+        && isValidHexColor(c.primaryColor)
+        && isValidHexColor(c.secondaryColor)
+        && isValidPattern(c.pattern)
+        && isValidEnvironment(c.environmentId)
+        && isValidDifficulty(c.difficultyId);
+    }
+
+    function isValidSettings(s) {
+      return s is map
+        && s.keys().hasAll([
+          'sfxEnabled', 'sfxVolume', 'musicEnabled', 'musicVolume',
+          'cameraTilt', 'controlMode', 'graphicsQuality', 'vibrationEnabled', 'livesEnabled'
+        ])
+        && s.keys().hasOnly([
+          'sfxEnabled', 'sfxVolume', 'musicEnabled', 'musicVolume',
+          'cameraTilt', 'controlMode', 'graphicsQuality', 'vibrationEnabled', 'livesEnabled'
+        ])
+        && s.sfxEnabled is bool
+        && s.sfxVolume is number && s.sfxVolume >= 0 && s.sfxVolume <= 1
+        && s.musicEnabled is bool
+        && s.musicVolume is number && s.musicVolume <= 1 && s.musicVolume >= 0
+        && s.cameraTilt is number && s.cameraTilt >= 0 && s.cameraTilt <= 45
+        && s.controlMode in ['auto', 'joystick', 'dpad', 'swipe']
+        && s.graphicsQuality in ['alta', 'media', 'baixa']
+        && s.vibrationEnabled is bool
+        && s.livesEnabled is bool;
+    }
+
+    function isValidUserDoc(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'gamesPlayed', 'totalFoodsEaten',
+          'highestLevel', 'bestScore', 'totalTimePlayedSec',
+          'customization', 'settings', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL',
+          'gamesPlayed', 'totalFoodsEaten', 'highestLevel',
+          'bestScore', 'totalTimePlayedSec',
+          'customization', 'settings', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000
+        && data.totalFoodsEaten is int && data.totalFoodsEaten >= 0 && data.totalFoodsEaten <= 100000000
+        && data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 10000
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000
+        && data.totalTimePlayedSec is int && data.totalTimePlayedSec >= 0 && data.totalTimePlayedSec <= 1000000000
+        && isValidCustomization(data.customization)
+        && isValidSettings(data.settings)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScoreEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'score', 'level', 'foodsEaten',
+          'difficultyId', 'environmentId', 'speciesId', 'durationSec', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'score', 'level', 'foodsEaten',
+          'difficultyId', 'environmentId', 'speciesId', 'durationSec', 'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.score is int && data.score >= 0 && data.score <= 100000000
+        && data.level is int && data.level >= 1 && data.level <= 10000
+        && data.foodsEaten is int && data.foodsEaten >= 0 && data.foodsEaten <= 100000
+        && isValidDifficulty(data.difficultyId)
+        && isValidEnvironment(data.environmentId)
+        && isValidSpecies(data.speciesId)
+        && data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'playerName', 'score', 'level', 'foodsEaten',
+          'difficultyId', 'environmentId', 'speciesId', 'durationSec', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerName', 'score', 'level', 'foodsEaten',
+          'difficultyId', 'environmentId', 'speciesId', 'durationSec', 'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 60
+        && data.score is int && data.score >= 0 && data.score <= 100000000
+        && data.level is int && data.level >= 1 && data.level <= 10000
+        && data.foodsEaten is int && data.foodsEaten >= 0 && data.foodsEaten <= 100000
+        && isValidDifficulty(data.difficultyId)
+        && isValidEnvironment(data.environmentId)
+        && isValidSpecies(data.speciesId)
+        && data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.createdAt is timestamp;
+    }
+
+    // Private User Document (PII isolated to owner only)
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserDoc(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserDoc(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoURL',
+          'gamesPlayed', 'totalFoodsEaten', 'highestLevel',
+          'bestScore', 'totalTimePlayedSec',
+          'customization', 'settings', 'updatedAt'
+        ]);
+    }
+
+    // Private User Score History
+    match /users/{userId}/scores/{scoreId} {
+      allow get: if isOwner(userId) && isValidId(scoreId);
+      allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(scoreId)
+        && isValidScoreEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(scoreId);
+    }
+
+    // Global Public Leaderboard (zero PII; non-sensitive display name & stats only)
+    match /leaderboard/{scoreId} {
+      allow get: if isSignedIn() && isValidId(scoreId);
+      allow list: if isSignedIn() && resource.data.score is int && resource.data.score >= 0;
+      allow create: if isVerifiedUser()
+        && isValidId(scoreId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow delete: if isVerifiedUser()
+        && isValidId(scoreId)
+        && existing().uid == request.auth.uid;
+    }
+  }
+}
